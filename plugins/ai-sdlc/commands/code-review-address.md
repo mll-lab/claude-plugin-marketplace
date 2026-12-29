@@ -16,7 +16,9 @@ Follow the `ai-sdlc:copilot-loop` skill. For up to **5 rounds**:
 4. Resolve every actioned thread. **Finish the whole round, then commit and push once** -
    never one thread at a time: a push re-anchors every open comment to a new line, and
    each push re-runs CI and can re-trigger a review mid-round. Then **re-request**
-   Copilot's review (a push alone does not reliably re-trigger it - see the skill).
+   Copilot's review, unless the push already started one (repos that review on push -
+   see the skill's step 6). If Copilot never reviews at all, run the skill's fallback
+   review.
    **If a human has commented on the PR** (the non-Copilot fetch in the skill's
    `github-threads.md` - the Copilot fetch filters them out), ask me to add everything I
    want addressed *before* you push, and handle it with that round's fixes. Absent human

@@ -1,6 +1,6 @@
 ---
 name: copilot-loop
-description: Bounded resolution loop for GitHub Copilot automated PR reviews. Use after a PR is opened and Copilot has (or will) review it, or when the user says "address the Copilot review", "handle the Copilot comments", or "resolve the Copilot threads". Runs at most 5 rounds - fixing justified findings, pushing back politely on unjustified ones, resolving all threads, re-requesting Copilot's review each round (a push alone does not re-trigger it), and stopping on convergence or at the 5-round cap. Pushes once per round after finishing every thread, never one commit at a time; asks you to batch your own input before pushing a round you have commented on, and again before the PR is finalized. Self-contained - drives GitHub directly via gh, no separate Copilot skill required.
+description: Bounded resolution loop for GitHub Copilot automated PR reviews. Use after a PR is opened and Copilot has (or will) review it, or when the user says "address the Copilot review", "handle the Copilot comments", or "resolve the Copilot threads". Runs at most 5 rounds - fixing justified findings, pushing back politely on unjustified ones, resolving all threads, re-requesting Copilot's review each round unless the repo already reviews on push, and stopping on convergence or at the 5-round cap. Pushes once per round after finishing every thread, never one commit at a time; asks you to batch your own input before pushing a round you have commented on, and again before the PR is finalized. Self-contained - drives GitHub directly via gh, no separate Copilot skill required.
 ---
 
 # Copilot resolution loop
@@ -23,8 +23,9 @@ Copilot is **not** CodeRabbit. Four behaviors shape this loop:
    author only - they will not change Copilot's next review. So there is no point
    "convincing the bot"; reply for the human, then resolve.
 2. **A push does not re-trigger Copilot** unless a repo/org ruleset has "Review new
-   pushes" enabled. You must **re-request** the review explicitly each round (see the
-   re-request command in [github-threads.md](github-threads.md)).
+   pushes" enabled. Without it, you must **re-request** the review explicitly each
+   round (see the re-request command in [github-threads.md](github-threads.md)); with
+   it, the push already starts one, so check before you re-request (step 6).
 3. **Copilot repeats itself.** GitHub: *"Copilot may repeat the same comments again,
    even if they have been dismissed."* Repeats arrive as brand-new threads, so
    convergence is "no thread with a **new** finding", not "no threads at all". Keep a
@@ -102,7 +103,9 @@ For each round:
    [github-threads.md](github-threads.md)). Drop any whose key is already in
    `seen` - it is a repeat Copilot re-emitted; resolve it again (step 4) without
    re-litigating. If there is no **new** key from either source - no new thread and no
-   new suppressed comment - the loop has converged; go to "Exit". Otherwise add the new
+   new suppressed comment - the loop has converged; go to "Exit". (If no Copilot
+   review ever arrived, that is not convergence: run the fallback review under "No
+   Copilot review at all".) Otherwise add the new
    keys to `seen` and continue.
 
 3. **Classify each new thread** as one of:
@@ -152,9 +155,11 @@ For each round:
    format, scope, tense, and any ticket/issue prefix it uses, and follow it. Only if the
    repo has no discernible convention, fall back to a clear message such as
    `chore(review): address Copilot round N`. **Record the newest existing
-   Copilot-review timestamp first** (`prev_ts`), *then* **re-request Copilot's review**
-   (both commands in [github-threads.md](github-threads.md)) - the push alone will not
-   trigger a new review.
+   Copilot-review timestamp before you push** (`prev_ts`). After the push, give
+   GitHub a minute, then check (commands in [github-threads.md](github-threads.md)):
+   if Copilot is already pending or a review newer than `prev_ts` exists, the repo
+   reviews on push - **do not re-request**, one review at a time is enough. Only if
+   neither holds, **re-request Copilot's review**.
 
 7. **Advance.** Increment the round counter. Wait until Copilot is no longer pending
    **and** a review newer than `prev_ts` has landed (bounded - if none arrives,
@@ -169,6 +174,13 @@ Stop the loop when **any** of:
 - you have completed **5 rounds**, or
 - a re-requested review never arrives within the timeout (likely quota exhaustion -
   report it).
+
+**No Copilot review at all.** If the first round's review never arrives (quota used up,
+Copilot not enabled on the repo), the PR must not go to the human unreviewed. Run one
+fresh, independent review of the whole branch instead: a new subagent that has not
+seen the work, on the strongest available model - the repo's own PR reviewer agent if
+it has one. Fix the justified findings and push once, then go to the exit. The report
+says that Copilot did not review, the likely reason, and who reviewed instead.
 
 Reaching the 5-round cap is a normal outcome, not a failure: Copilot has been observed
 drip-feeding one previously-missed finding per round on unchanged code, so a run can
