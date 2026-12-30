@@ -16,6 +16,5 @@ Run Stage 3 of the `ai-sdlc:feature-pipeline` skill:
    ones with a one-line reason.
 4. Choose the execution mode by the Stage 4 rules.
 
-Then **STOP at the Plan gate**: present the plan path, task count, files it touches,
-the challenger's verdict, your changelog, and the execution mode with its reason.
-Wait for approval before `/implement`.
+Then **STOP at the Plan gate** and report in the form of the pipeline skill's
+`templates/gate-report.md`. Wait for approval before `/implement`.

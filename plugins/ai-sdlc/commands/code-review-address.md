@@ -27,7 +27,5 @@ Follow the `ai-sdlc:copilot-loop` skill. For up to **5 rounds**:
    address it as one batch, and push once. Anything architectural lands after the
    branch's final review, so flag it as such in the report.
 
-Then **STOP at the Review-loop gate** and report: rounds used and why it stopped,
-what changed (including anything I asked for at step 6), threads pushed back on
-(with reasons), any still-open items, and whether the PR looks ready to merge.
-Do not merge.
+Then **STOP at the Review-loop gate** and report in the form of the pipeline skill's
+`templates/gate-report.md`, including anything I asked for at step 6. Do not merge.
