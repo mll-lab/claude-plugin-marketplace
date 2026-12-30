@@ -101,9 +101,10 @@ new review has not landed - keep waiting. Only when Copilot is no longer pending
 **and** `new_ts > prev_ts` is the round's review ready to fetch. If nothing newer
 arrives within your bounded timeout, Copilot's quota may be exhausted - note it and
 stop (if this was the first round, run the fallback review described under "No
-Copilot review at all" in SKILL.md). (On the **first** round there is no re-request;
-just wait for `pending == false`
-with any non-empty `new_ts`.)
+Copilot review at all" in SKILL.md). On the **first** round, request the review once
+if the repo has no Copilot rule and no Copilot review or pending request exists yet
+(see "Read the repo's Copilot rule" below), then wait for `pending == false` with any
+non-empty `new_ts`.
 
 **Keep both branches of that `jq -r` parenthesized.** jq binds `|` looser than `,`, so
 `[...] | length > 0, ([...])` parses as `[...] | (length > 0, ([...]))` - the second
@@ -158,6 +159,8 @@ while :; do
   cursor=$(jq -r '.data.repository.pullRequest.reviewThreads.pageInfo.endCursor' <<<"$resp")
 done
 
+# Before the exit report, drop `and .isOutdated == false` once to list every
+# unresolved thread, outdated ones too (see "Unresolved threads before you exit").
 echo "$threads" | jq -c '.[]
   | select(.isResolved == false and .isOutdated == false)
   | select((.comments.nodes[0].author.login? // "") | test("copilot"; "i"))
@@ -247,12 +250,25 @@ gh api graphql -f threadId="$threadId" -f query='
   }'
 ```
 
+## Read the repo's Copilot rule (once, before round 1)
+
+```bash
+base=$(gh pr view "$pr" --json baseRefName --jq .baseRefName)
+on_push=$(gh api "repos/$owner/$repo/rules/branches/$base" \
+  --jq '[.[] | select(.type == "copilot_code_review")][0].parameters.review_on_push
+         | if . == null then "none" else . end')   # not `// "none"`: that also eats false
+# true  = the rule reviews new PRs and every push: never re-request
+# false = the rule reviews new PRs only: re-request after each push
+# none  = no Copilot rule: request on round 1, re-request after each push
+```
+
 ## Re-request a Copilot review (GraphQL, uses `pr_node`)
 
-Pushing commits does **not** make Copilot re-review unless a repo/org ruleset has
-"Review new pushes" enabled. So after each push, wait a minute and check
-`copilot_state`: if Copilot is pending or a review newer than `prev_ts` exists, the
-push already started one - do not re-request. Otherwise re-request explicitly. Use the
+Pushing commits does **not** make Copilot re-review unless the repo's rule has
+`review_on_push` set. If it is set, never re-request: the push starts the review,
+and Copilot can take several minutes to show as pending. Otherwise re-request after
+each push, unless `copilot_state` already shows Copilot pending or a review newer
+than `prev_ts`. Use the
 `requestReviewsByLogin` mutation (this is what `gh pr edit --add-reviewer "@copilot"`
 calls internally on `gh` >= 2.91; calling it directly avoids the silent no-op on
 older `gh`). `union: true` adds Copilot without dropping the human reviewers. The
