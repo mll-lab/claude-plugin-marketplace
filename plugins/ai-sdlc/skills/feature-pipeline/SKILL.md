@@ -28,8 +28,8 @@ the loop.
   explicit human decision. Never cross a gate on your own initiative.
 - **One stage at a time.** Announce which stage you are entering and why.
 - **Defer, don't reinvent.** Inside a stage, invoke the named superpowers skill and
-  let it run. This skill adds orchestration, the challenge steps, and the gates;
-  where it changes a superpowers skill's stops, this skill wins.
+  let it run. This skill adds orchestration, the challenge steps, the gates, and the lite
+  lane; where it changes a superpowers skill's stops or formats, this skill wins.
 - **Persist artifacts.** Keep the spec and plan as files in the repo (the superpowers
   skills already do this) so each stage has a durable input.
 - **Respect repository conventions** when you (or a subagent) write code, honor the
@@ -53,6 +53,40 @@ the loop.
 4. Confirm you are on (or create) an appropriate feature branch. Prefer a
    git worktree (`superpowers:using-git-worktrees`) when one is available, so the
    pipeline does not disturb the user's working tree.
+5. **Choose the lane.** Read the code the issue touches, then classify it:
+   - **Lite** when all of these hold: about 100 changed lines or fewer (tests,
+     translations, changesets and generated files do not count); one package or
+     service; no change to stored data, a contract with another system, security,
+     privacy, permissions, or deployment, infrastructure or runtime configuration;
+     and only one sensible approach.
+   - **Full** otherwise, or when in doubt.
+   Say which lane and why in the intake summary.
+
+## Lite lane
+
+For an issue classified as lite, replace Stages 1-4 with:
+
+1. **One short note** in the repo's spec location, in the form of
+   [templates/lite-note.md](templates/lite-note.md) (150-300 words), plus one line
+   on why the issue counts as lite. No brainstorming, no spec challenge, no
+   separate plan, no plan challenge.
+2. **>>> Lite-lane gate <<<** Present the note and STOP. Then:
+   - If the human approves, implement (step 3).
+   - If the human asks for the full lane, continue at Stage 1 and use the note
+     as the seed for brainstorming.
+   - If the human asks for changes, revise the note and present it again.
+3. **Implement directly** in this session, test first where the repo has tests. Do
+   not dispatch per-task subagents: for a small change the handoff costs about as
+   much as the edit. If the work turns into a long test-and-fix loop, hand that
+   loop to one subagent on a cheaper model.
+4. If the change grows past the lite criteria, stop and say so at once; the human
+   decides between finishing as lite and switching to the full lane.
+
+Then continue with Stage 5 (PR) and Stage 6 (review loop) as usual. The PR
+description states in one line that the issue ran in the lite lane, why, and
+the final size (`git diff --numstat`, without tests and generated files). If
+the size is past the lite criteria, say so there. The Review-loop gate still
+applies.
 
 ## Stage 1 - Spec (brainstorm)
 
@@ -206,7 +240,7 @@ threads were pushed back on and why, and any items still open (only possible if 
 
 | Stage | Skill / agent invoked | Gate |
 |-------|-----------------------|------|
-| 0 Intake | Jira MCP | - |
+| 0 Intake | Jira MCP; lane choice | Lite-lane gate (lite lane only) |
 | 1 Spec | `superpowers:brainstorming` | none; asks you to pick the approach only when there are real architecture options |
 | 2 Challenge | `ai-sdlc:spec-challenger` (Opus subagent) | Spec gate |
 | 3 Plan | `superpowers:writing-plans`, then `ai-sdlc:spec-challenger` on the plan | Plan gate |

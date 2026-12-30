@@ -8,7 +8,9 @@ Drive the complete **Feature Factory** pipeline for: **$ARGUMENTS**
 Follow the `ai-sdlc:feature-pipeline` skill as the source of truth, running
 every stage in order:
 
-0. Intake the Jira issue `$ARGUMENTS`.
+0. Intake the Jira issue `$ARGUMENTS` and choose the lane (lite or full). For a
+   lite issue, steps 1-4 become one short note -> **STOP at the Lite-lane gate** ->
+   implement directly; then continue at step 5.
 1. Spec via `superpowers:brainstorming`.
 2. Adversarial challenge via the `ai-sdlc:spec-challenger` subagent, fold in
    justified findings -> **STOP at the Spec gate**.
@@ -22,9 +24,9 @@ every stage in order:
    and report**.
 
 Hard rules:
-- **Do not cross a gate without explicit approval from me.** At the Spec gate and
-  the Plan gate, wait for my approval. At the Review-loop gate, stop and report; do
-  not merge.
+- **Do not cross a gate without explicit approval from me.** At the Lite-lane
+  gate, the Spec gate and the Plan gate, wait for my approval. At the Review-loop
+  gate, stop and report; do not merge.
 - Announce each stage as you enter it. If a required superpowers or copilot skill
   is missing, stop and tell me rather than improvising.
 - Honor the conventions when writing code in the repository, e.g. coding style, architecture patterns, and testing practices.
