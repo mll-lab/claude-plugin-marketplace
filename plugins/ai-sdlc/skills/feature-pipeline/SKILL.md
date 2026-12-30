@@ -24,11 +24,12 @@ the loop.
 
 ## Operating principles
 
-- **Stop at every GATE.** A gate means: present what you have, then wait for an
+- **Stop at every gate.** A gate means: present what you have, then wait for an
   explicit human decision. Never cross a gate on your own initiative.
 - **One stage at a time.** Announce which stage you are entering and why.
 - **Defer, don't reinvent.** Inside a stage, invoke the named superpowers skill and
-  let it run. This skill only adds orchestration, the challenge step, and the gates.
+  let it run. This skill adds orchestration, the challenge steps, and the gates;
+  where it changes a superpowers skill's stops, this skill wins.
 - **Persist artifacts.** Keep the spec and plan as files in the repo (the superpowers
   skills already do this) so each stage has a durable input.
 - **Respect repository conventions** when you (or a subagent) write code, honor the
@@ -42,7 +43,9 @@ the loop.
    tools to fetch the issue: title, description, comments, labels, linked
    issues/PRs, and acceptance criteria.
 2. Restate the issue in 2-4 sentences: the problem, the desired outcome, and any
-   constraints you found. Note open questions explicitly.
+   constraints you found. Note open questions explicitly. Ask at once only a
+   question that blocks the whole spec, for example a ticket that contradicts
+   itself; answer the rest in the later stages.
 3. **Move the issue to In Progress.** Use the Jira MCP to transition the issue to
    the team's started / "in progress" workflow state - pick the state whose *type* is
    `started` (commonly named "In Progress", but the exact name varies per team). If
@@ -53,16 +56,32 @@ the loop.
 
 ## Stage 1 - Spec (brainstorm)
 
-Invoke **`superpowers:brainstorming`** with the intake summary as the seed. Let it
-run its Socratic process and produce the design document / spec. Do not skip its
-questions - answer from the Jira context where you can, and surface to the human
-any question you cannot answer confidently.
+Invoke **`superpowers:brainstorming`** with the intake summary as the seed, with
+these changes to its own stops:
+
+- **Approach: the human picks when it matters.** If there are two or more real
+  options that differ in architecture (data model, which service owns the logic,
+  a new dependency, a contract with another system), present them in one message
+  with their effects and a recommendation, and wait for the pick. If there is one
+  sensible way, state it and its reason in the spec and go on.
+- **Other questions: decide by default.** Answer from the ticket, the code and the
+  repo's conventions first. If the ticket gives no reason for the change, ask for
+  it. Otherwise ask only when a wrong choice is hard to undo after merge (data, a
+  contract, something published), costs money, touches privacy or security, or
+  conflicts with the acceptance criteria. Make every other call yourself and
+  record it in the spec under "Judgment calls", with its reason, so the human can
+  veto it at the gate.
+- **No other stops before the Spec gate.** Do not stop to play back parts of the
+  design, do not dispatch a review subagent (Stage 2's challenger is the review),
+  do not ask for approval of the spec, and do not start
+  `superpowers:writing-plans` (Stage 3 does that after the Spec gate). The human
+  reads the whole spec once, at the Spec gate.
 
 Output of this stage: a saved spec/design document.
 
 ## Stage 2 - Adversarial challenge
 
-1. Dispatch the **`spec-challenger`** subagent (Opus) with the spec document as
+1. Dispatch the **`ai-sdlc:spec-challenger`** subagent (Opus) with the spec document as
    input. It returns a structured critique with severity-tagged findings
    (BLOCKER / MAJOR / MINOR / QUESTION) and an overall verdict.
 2. Triage the critique:
@@ -72,12 +91,12 @@ Output of this stage: a saved spec/design document.
      for not acting, so the human can see what was considered and rejected.
 3. Produce a short changelog: what the challenge surfaced and what you changed.
 
-### >>> GATE 1: spec approval <<<
+### >>> Spec gate <<<
 
 Present: (a) the revised spec, (b) the challenger's verdict, (c) your changelog of
-folded-in vs rejected findings. Then **STOP** and ask the user to approve, request
-further changes, or re-run the challenge (`/spec-challenge`). Do not proceed to
-planning until they approve.
+folded-in vs rejected findings, (d) the spec's "Judgment calls" list.
+Then **STOP** and ask the user to approve, request further changes, or re-run
+the challenge (`/spec-challenge`). Do not proceed to planning until they approve.
 
 ## Stage 3 - Implementation plan
 
@@ -85,13 +104,29 @@ Once the spec is approved, invoke **`superpowers:writing-plans`** on the approve
 spec. It breaks the design into small, verifiable tasks with exact file paths and
 verification steps.
 
-Output: a saved implementation plan. Briefly report the task count and the files it
-expects to touch - this feeds the complexity decision next.
+Output: a saved implementation plan.
+
+Then:
+
+1. **Challenge the plan once.** Dispatch the `ai-sdlc:spec-challenger` subagent with
+   the plan, the spec, and the code paths the plan touches. Fold justified findings
+   into the plan; list rejected ones with a one-line reason. Do not challenge the
+   revised plan again.
+2. **Choose the execution mode** by the Stage 4 rules. This answers the execution
+   question that `writing-plans` asks at its end; do not ask the user separately.
 
 Make sure the plan's `## Global Constraints` states the repository's comment rule as one
 line. Implementers and task reviewers then treat it as a task requirement, not as
 background from `CLAUDE.md`. If the repository has no hook that measures comment
 density, warn the user in your plan report that the rule is not enforced.
+
+### >>> Plan gate <<<
+
+This is the last stop before any code is written. Present: the plan path, the task
+count, the files it expects to touch, the challenger's verdict, your changelog of
+folded-in vs rejected findings, and the execution mode with its one-line reason.
+Then **STOP** and ask the user to approve or request changes. Do not start
+implementing until they approve.
 
 ## Stage 4 - Implementation
 
@@ -103,8 +138,8 @@ Decide the execution mode from the plan's complexity:
   genuinely small: roughly 1-2 tasks, a single file or tightly scoped area, no new
   abstractions, no cross-cutting concerns.
 
-State which mode you chose and the one-line reason. If it is a borderline call,
-ask before starting. Let the chosen superpowers skill drive TDD and per-task review.
+The mode was chosen and approved at the Plan gate; a borderline call is flagged
+there. Let the chosen superpowers skill drive TDD and per-task review.
 
 When implementation completes, run a final sanity check: tests pass, the diff
 matches the plan, no stray debug code.
@@ -158,7 +193,7 @@ everything they want before pushing that round; and before the loop reports, it 
 whether they have manual adjustments they want in before the PR is finalized. Both exist
 to collect a batch rather than push a commit per request.
 
-### >>> GATE 2: loop exit <<<
+### >>> Review-loop gate <<<
 
 When the loop ends, **STOP** and report: rounds used, what was changed (including
 anything the user asked for when the skill offered them the pre-finalize pass), which
@@ -172,18 +207,18 @@ threads were pushed back on and why, and any items still open (only possible if 
 | Stage | Skill / agent invoked | Gate |
 |-------|-----------------------|------|
 | 0 Intake | Jira MCP | - |
-| 1 Spec | `superpowers:brainstorming` | - |
-| 2 Challenge | `spec-challenger` (Opus subagent) | GATE 1: spec approval |
-| 3 Plan | `superpowers:writing-plans` | - |
+| 1 Spec | `superpowers:brainstorming` | none; asks you to pick the approach only when there are real architecture options |
+| 2 Challenge | `ai-sdlc:spec-challenger` (Opus subagent) | Spec gate |
+| 3 Plan | `superpowers:writing-plans`, then `ai-sdlc:spec-challenger` on the plan | Plan gate |
 | 4 Implement | `superpowers:subagent-driven-development` (or `:executing-plans`) | - |
 | 5 PR | `gh pr create` | - |
-| 6 Review loop | `ai-sdlc:copilot-loop` | GATE 2: loop exit |
+| 6 Review loop | `ai-sdlc:copilot-loop` | Review-loop gate |
 
 ---
 
 ## Post-merge cleanup (run after you merge)
 
-This runs **after GATE 2**, once *you* have merged the PR - merging is always your
+This runs **after the Review-loop gate**, once *you* have merged the PR - merging is always your
 decision and is never part of the automated `/feature-ship` run. The `/git-cleanup`
 command invokes this. Goal: get your local checkout back onto an up-to-date base
 branch and remove the now-merged branch (and any worktree), without ever touching

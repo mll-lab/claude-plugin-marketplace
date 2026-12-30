@@ -8,11 +8,15 @@ Produce a reviewed spec for: **$ARGUMENTS**
 Run Stages 0-2 of the `ai-sdlc:feature-pipeline` skill:
 
 1. **Intake** - Fetch JIRA issue `$ARGUMENTS` (Atlassian Rovo MCP) and restate the
-   problem, outcome, and constraints. Surface open questions.
-2. **Brainstorm** - Invoke `superpowers:brainstorming` to produce the spec / design
-   document. Answer its questions from the JIRA context where possible.
-3. **Challenge** - Dispatch the `spec-challenger` subagent (Opus) on the spec. Fold
-   justified findings into the spec; list rejected ones with a one-line reason.
+   problem, outcome, and constraints. Note open questions. Ask at once only a
+   question that blocks the whole spec, for example a ticket that contradicts
+   itself. Answer the rest during brainstorming.
+2. **Brainstorm** - Invoke `superpowers:brainstorming` to write the spec, with the
+   Stage 1 changes in the skill (approach pick, question filter, no early stops).
+3. **Challenge** - Dispatch the `ai-sdlc:spec-challenger` subagent (Opus) on the
+   spec. Fold justified findings into the spec; list rejected ones with a one-line
+   reason.
 
-Then **STOP at GATE 1**: present the revised spec, the challenger's verdict, and your
-changelog, and wait for me to approve / revise / re-challenge. Do not start planning.
+Then **STOP at the Spec gate**: present the revised spec, the challenger's verdict,
+your changelog, and the "Judgment calls" list (veto any you disagree with). Wait
+for me to approve, revise, or re-challenge. Do not start planning.
