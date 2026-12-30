@@ -8,13 +8,13 @@ Implement the current plan. Mode: **$ARGUMENTS** (default: `auto`).
 Run Stage 4 of the `ai-sdlc:feature-pipeline` skill:
 
 1. Pick the execution mode:
-   - `auto` (default) - decide from the plan's complexity. Choose **subagent-driven**
-     unless the change is clearly trivial (roughly 1-2 tasks, single file / tightly
-     scoped, no new abstractions, no cross-cutting concerns).
+   - `auto` (default) - use the mode approved at the Plan gate. Without a Plan
+     gate, decide from the plan's complexity: choose **subagent-driven** unless the
+     change is clearly trivial (roughly 1-2 tasks, single file / tightly scoped, no
+     new abstractions, no cross-cutting concerns); state the mode and a one-line
+     reason, and ask if it is borderline.
    - `subagent` - force `superpowers:subagent-driven-development`.
    - `inline` - force `superpowers:executing-plans`.
-   State the chosen mode and the one-line reason. If `auto` and it's borderline, ask
-   before starting.
 2. Run the chosen superpowers skill, letting it drive TDD and per-task review.
 3. On completion, sanity-check: tests pass, the diff matches the plan, no stray
    debug code. Honor the conventions of the current repository, e.g. coding style,

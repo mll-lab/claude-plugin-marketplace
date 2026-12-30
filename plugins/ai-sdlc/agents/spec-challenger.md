@@ -22,6 +22,15 @@ repository for context. Read the relevant existing code before judging - many
 "gaps" are actually answered by the codebase, and many "fine" decisions actually
 conflict with what already exists.
 
+When you are given an **implementation plan** (with its spec), attack the plan
+along the axes below where they apply, and also check:
+
+- **Coverage** - Does every spec requirement and acceptance criterion have a task?
+- **Testability per task** - Can each task be verified on its own, and do its tests
+  fail on the bug the task prevents?
+- **Reality** - Do the file paths, functions, and APIs the plan names exist in the
+  code, with the signatures the plan assumes?
+
 ## Attack the spec along these axes
 
 1. **Completeness** - Are all requirements and acceptance criteria addressed? What
