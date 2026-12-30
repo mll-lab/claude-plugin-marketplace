@@ -28,8 +28,9 @@ the loop.
   explicit human decision. Never cross a gate on your own initiative.
 - **One stage at a time.** Announce which stage you are entering and why.
 - **Defer, don't reinvent.** Inside a stage, invoke the named superpowers skill and
-  let it run. This skill adds orchestration, the challenge steps, the gates, and the lite
-  lane; where it changes a superpowers skill's stops or formats, this skill wins.
+  let it run. This skill adds orchestration, the challenge steps, the gates, the lite
+  lane, and the document templates; where it changes a superpowers skill's stops or
+  formats, this skill wins.
 - **Persist artifacts.** Keep the spec and plan as files in the repo (the superpowers
   skills already do this) so each stage has a durable input.
 - **Respect repository conventions** when you (or a subagent) write code, honor the
@@ -86,7 +87,8 @@ For an issue classified as lite, replace Stages 1-4 with:
    [templates/lite-note.md](templates/lite-note.md) (150-300 words), plus one line
    on why the issue counts as lite. No brainstorming, no spec challenge, no
    separate plan, no plan challenge.
-2. **>>> Lite-lane gate <<<** Present the note and STOP. Then:
+2. **>>> Lite-lane gate <<<** Report in the form of
+   [templates/gate-report.md](templates/gate-report.md) and STOP. Then:
    - If the human approves, implement (step 3).
    - If the human asks for the full lane, continue at Stage 1 and use the note
      as the seed for brainstorming.
@@ -112,7 +114,8 @@ these changes to its own stops:
 - **Approach: the human picks when it matters.** If there are two or more real
   options that differ in architecture (data model, which service owns the logic,
   a new dependency, a contract with another system), present them in one message
-  with their effects and a recommendation, and wait for the pick. If there is one
+  as a decision block ([templates/gate-report.md](templates/gate-report.md)), and
+  wait for the pick. If there is one
   sensible way, state it and its reason in the spec and go on.
 - **Other questions: decide by default.** Answer from the ticket, the code and the
   repo's conventions first. If the ticket gives no reason for the change, ask for
@@ -121,19 +124,25 @@ these changes to its own stops:
   conflicts with the acceptance criteria. Make every other call yourself and
   record it in the spec under "Judgment calls", with its reason, so the human can
   veto it at the gate.
-- **No other stops before the Spec gate.** Do not stop to play back parts of the
+- **No other stops before the Spec gate.** Apart from the approach pick and the
+  questions above (one at a time), do not stop: do not play back parts of the
   design, do not dispatch a review subagent (Stage 2's challenger is the review),
   do not ask for approval of the spec, and do not start
   `superpowers:writing-plans` (Stage 3 does that after the Spec gate). The human
   reads the whole spec once, at the Spec gate.
 
+Write brainstorming's design doc with the additions in
+[templates/spec.md](templates/spec.md) (about 1,000 words for a small change,
+2,000 for a project, with its content rules).
+
 Output of this stage: a saved spec/design document.
 
 ## Stage 2 - Adversarial challenge
 
-1. Dispatch the **`ai-sdlc:spec-challenger`** subagent (Opus) with the spec document as
-   input. It returns a structured critique with severity-tagged findings
-   (BLOCKER / MAJOR / MINOR / QUESTION) and an overall verdict.
+1. Dispatch the **`ai-sdlc:spec-challenger`** subagent (Opus) with the spec document
+   and [templates/spec.md](templates/spec.md) as input. It returns a structured
+   critique with severity-tagged findings (BLOCKER / MAJOR / MINOR / QUESTION) and
+   an overall verdict.
 2. Triage the critique:
    - **Justified findings** -> fold the fix into the spec. Edit the spec document
      in place.
@@ -143,16 +152,15 @@ Output of this stage: a saved spec/design document.
 
 ### >>> Spec gate <<<
 
-Present: (a) the revised spec, (b) the challenger's verdict, (c) your changelog of
-folded-in vs rejected findings, (d) the spec's "Judgment calls" list.
-Then **STOP** and ask the user to approve, request further changes, or re-run
-the challenge (`/spec-challenge`). Do not proceed to planning until they approve.
+Report in the form of [templates/gate-report.md](templates/gate-report.md), then
+**STOP**. A re-challenge re-runs Stage 2 (`/spec-challenge`). Do not proceed to
+planning until the human approves.
 
 ## Stage 3 - Implementation plan
 
 Once the spec is approved, invoke **`superpowers:writing-plans`** on the approved
 spec. It breaks the design into small, verifiable tasks with exact file paths and
-verification steps.
+verification steps. Use writing-plans' own plan format.
 
 Output: a saved implementation plan.
 
@@ -172,11 +180,9 @@ density, warn the user in your plan report that the rule is not enforced.
 
 ### >>> Plan gate <<<
 
-This is the last stop before any code is written. Present: the plan path, the task
-count, the files it expects to touch, the challenger's verdict, your changelog of
-folded-in vs rejected findings, and the execution mode with its one-line reason.
-Then **STOP** and ask the user to approve or request changes. Do not start
-implementing until they approve.
+This is the last stop before any code is written. Report in the form of
+[templates/gate-report.md](templates/gate-report.md), then **STOP**. Do not start
+implementing until the human approves.
 
 ## Stage 4 - Implementation
 
@@ -184,15 +190,20 @@ Decide the execution mode from the plan's complexity:
 
 - **Default - subagent-driven.** Use **`superpowers:subagent-driven-development`**.
   Choose this unless the change is clearly trivial.
-- **Inline (rare).** Use **`superpowers:executing-plans`** only when the change is
+- **Inline (rare; writing-plans calls it "Native").** Use
+  **`superpowers:executing-plans`** only when the change is
   genuinely small: roughly 1-2 tasks, a single file or tightly scoped area, no new
   abstractions, no cross-cutting concerns.
 
 The mode was chosen and approved at the Plan gate; a borderline call is flagged
-there. Let the chosen superpowers skill drive TDD and per-task review.
+there. Let the chosen superpowers skill drive TDD and per-task review, with two
+changes: its final whole-branch review diffs against the integration branch from
+Stage 0, not `main`; and when it offers `superpowers:finishing-a-development-branch`,
+skip that skill and go on to Stage 5, which opens the PR. Never merge locally.
 
 When implementation completes, run a final sanity check: tests pass, the diff
-matches the plan, no stray debug code.
+matches the plan, no stray debug code, and the spec's done checks pass. List the
+done checks that need a human for the Review-loop gate.
 
 **Never pipe a repository-wide test run or a `git commit` through `tail` or `head`.**
 On a large repo the useful lines are in the middle: the failing package's block sits
@@ -223,17 +234,16 @@ Two habits that follow from it:
 1. Ensure all work is committed and the branch is pushed.
 2. Create the PR with `gh pr create --base <integration branch>` - the same branch
    the worktree was based on in Stage 0. Always pass `--base`: without it the PR
-   targets GitHub's default branch, which in some repos is the release branch. The
-   PR body should:
-   - Link the Jira issue (e.g. `Closes AI-123` if your Jira<->GitHub link uses
-     that, otherwise reference the URL).
-   - Summarize the change, the spec decisions, and how it was tested.
+   targets GitHub's default branch, which in some repos is the release branch.
+   Write the body in the form of [templates/pr-description.md](templates/pr-description.md);
+   if the repository has its own PR template, that one wins. Link the Jira issue
+   (e.g. `Closes AI-123` if your Jira<->GitHub link uses that, otherwise the URL).
 3. Report the PR URL.
 
 ## Stage 6 - Copilot resolution loop
 
-Copilot reviews the PR automatically. Hand off to the
-**`ai-sdlc:copilot-loop`** skill, which runs a **bounded loop of at most
+Hand off to the **`ai-sdlc:copilot-loop`** skill. It requests Copilot's review
+where the repo does not start one by itself, and runs a **bounded loop of at most
 5 rounds**: pull Copilot's threads, fix and reply to justified ones, push back
 politely on unjustified ones, resolve all threads, and let Copilot re-review -
 stopping when there are no actionable threads left or after 5 rounds.
@@ -248,10 +258,11 @@ to collect a batch rather than push a commit per request.
 
 ### >>> Review-loop gate <<<
 
-When the loop ends, **STOP** and report: rounds used, what was changed (including
-anything the user asked for when the skill offered them the pre-finalize pass), which
-threads were pushed back on and why, and any items still open (only possible if the
-5-round cap was hit). Let the user decide whether to merge or continue manually.
+When the loop ends, report in the form of
+[templates/gate-report.md](templates/gate-report.md), then **STOP**. Include what the
+user asked for at the pre-finalize pass; threads pushed back on are judgment calls.
+Items can stay open only if the 5-round cap was hit. The user decides whether to
+merge or continue manually.
 
 ---
 

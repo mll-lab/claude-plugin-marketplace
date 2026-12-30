@@ -16,9 +16,9 @@ Run Stages 0-2 of the `ai-sdlc:feature-pipeline` skill:
 2. **Brainstorm** - Invoke `superpowers:brainstorming` to write the spec, with the
    Stage 1 changes in the skill (approach pick, question filter, no early stops).
 3. **Challenge** - Dispatch the `ai-sdlc:spec-challenger` subagent (Opus) on the
-   spec. Fold justified findings into the spec; list rejected ones with a one-line
-   reason.
+   spec, with the pipeline skill's `templates/spec.md`. Fold justified findings
+   into the spec; list rejected ones with a one-line reason.
 
-Then **STOP at the Spec gate**: present the revised spec, the challenger's verdict,
-your changelog, and the "Judgment calls" list (veto any you disagree with). Wait
-for me to approve, revise, or re-challenge. Do not start planning.
+Then **STOP at the Spec gate** and report in the form of the pipeline skill's
+`templates/gate-report.md`. Wait for me to approve, revise, or re-challenge. Do not
+start planning.

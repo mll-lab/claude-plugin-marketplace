@@ -58,6 +58,10 @@ along the axes below where they apply, and also check:
 11. **Scope** - Scope creep, or scope gaps (acceptance criteria not covered).
 12. **Dependencies & rollout** - New dependencies, feature flags, migration/rollout
     plan, and how to roll back.
+13. **Size and form** (specs only, not plans) - Content on the spec template's
+    "Leave out" list (for example code, history, the ticket text again), and a spec
+    above about 2,500 words without a split or a stated reason. Report these as
+    MINOR, never as a blocker; a missing requirement is worse than a long spec.
 
 ## Output format
 
