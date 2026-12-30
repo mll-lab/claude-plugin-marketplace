@@ -124,7 +124,8 @@ these changes to its own stops:
   conflicts with the acceptance criteria. Make every other call yourself and
   record it in the spec under "Judgment calls", with its reason, so the human can
   veto it at the gate.
-- **No other stops before the Spec gate.** Do not stop to play back parts of the
+- **No other stops before the Spec gate.** Apart from the approach pick and the
+  questions above (one at a time), do not stop: do not play back parts of the
   design, do not dispatch a review subagent (Stage 2's challenger is the review),
   do not ask for approval of the spec, and do not start
   `superpowers:writing-plans` (Stage 3 does that after the Spec gate). The human
@@ -189,12 +190,16 @@ Decide the execution mode from the plan's complexity:
 
 - **Default - subagent-driven.** Use **`superpowers:subagent-driven-development`**.
   Choose this unless the change is clearly trivial.
-- **Inline (rare).** Use **`superpowers:executing-plans`** only when the change is
+- **Inline (rare; writing-plans calls it "Native").** Use
+  **`superpowers:executing-plans`** only when the change is
   genuinely small: roughly 1-2 tasks, a single file or tightly scoped area, no new
   abstractions, no cross-cutting concerns.
 
 The mode was chosen and approved at the Plan gate; a borderline call is flagged
-there. Let the chosen superpowers skill drive TDD and per-task review.
+there. Let the chosen superpowers skill drive TDD and per-task review, with two
+changes: its final whole-branch review diffs against the integration branch from
+Stage 0, not `main`; and when it offers `superpowers:finishing-a-development-branch`,
+skip that skill and go on to Stage 5, which opens the PR. Never merge locally.
 
 When implementation completes, run a final sanity check: tests pass, the diff
 matches the plan, no stray debug code, and the spec's done checks pass. List the
@@ -237,8 +242,8 @@ Two habits that follow from it:
 
 ## Stage 6 - Copilot resolution loop
 
-Copilot reviews the PR automatically. Hand off to the
-**`ai-sdlc:copilot-loop`** skill, which runs a **bounded loop of at most
+Hand off to the **`ai-sdlc:copilot-loop`** skill. It requests Copilot's review
+where the repo does not start one by itself, and runs a **bounded loop of at most
 5 rounds**: pull Copilot's threads, fix and reply to justified ones, push back
 politely on unjustified ones, resolve all threads, and let Copilot re-review -
 stopping when there are no actionable threads left or after 5 rounds.
