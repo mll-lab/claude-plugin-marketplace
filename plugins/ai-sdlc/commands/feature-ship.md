@@ -19,7 +19,7 @@ every stage in order:
 4. Implementation via `superpowers:subagent-driven-development` (or
    `superpowers:executing-plans` only if trivial), in the mode approved at the
    Plan gate.
-5. Open the PR with `gh pr create`, linking the issue.
+5. Open the PR with `gh pr create --base <integration branch>`, linking the issue.
 6. Run the `ai-sdlc:copilot-loop` (max 5 rounds) -> **STOP at the Review-loop gate
    and report**.
 
