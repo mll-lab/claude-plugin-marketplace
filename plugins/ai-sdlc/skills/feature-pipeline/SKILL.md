@@ -50,9 +50,25 @@ the loop.
    the team's started / "in progress" workflow state - pick the state whose *type* is
    `started` (commonly named "In Progress", but the exact name varies per team). If
    it is already in that state, leave it. Note the transition in your intake summary.
-4. Confirm you are on (or create) an appropriate feature branch. Prefer a
-   git worktree (`superpowers:using-git-worktrees`) when one is available, so the
-   pipeline does not disturb the user's working tree.
+4. **Work in a worktree, set up the repo's way,** unless the human asks to work in
+   the current checkout.
+   - If the session already runs in a worktree (for example one a launcher created),
+     use it.
+   - Otherwise create one with Claude Code's built-in worktree feature (`EnterWorktree`,
+     or `claude -w`), not with a plain `git worktree add`: only the built-in path runs
+     the repo's `WorktreeCreate` hooks, which some repos use to link settings or env
+     files.
+   - Base it on the repo's **integration branch**: the one its `CLAUDE.md` names as the
+     PR target (often `develop`). If `CLAUDE.md` names none, use the remote's default
+     branch. GitHub's default branch is not always the integration branch, and the
+     built-in worktree starts from the default branch, so when the two differ move
+     the fresh branch before any work: `git fetch origin <integration branch> &&
+     git checkout -B <branch> origin/<integration branch>`.
+   - Then set it up: if the repo's `CLAUDE.md` documents setup steps (install, env
+     files), follow them; otherwise run the repo's normal install from its
+     lockfile. Do not reinstall git hooks per worktree: worktrees share the main
+     clone's hooks.
+   - Name the branch by the repo's branch-naming rule, if it has one.
 5. **Choose the lane.** Read the code the issue touches, then classify it:
    - **Lite** when all of these hold: about 100 changed lines or fewer (tests,
      translations, changesets and generated files do not count); one package or
@@ -205,7 +221,10 @@ Two habits that follow from it:
 ## Stage 5 - Open the PR
 
 1. Ensure all work is committed and the branch is pushed.
-2. Create the PR with `gh pr create`. The PR body should:
+2. Create the PR with `gh pr create --base <integration branch>` - the same branch
+   the worktree was based on in Stage 0. Always pass `--base`: without it the PR
+   targets GitHub's default branch, which in some repos is the release branch. The
+   PR body should:
    - Link the Jira issue (e.g. `Closes AI-123` if your Jira<->GitHub link uses
      that, otherwise reference the URL).
    - Summarize the change, the spec decisions, and how it was tested.
@@ -245,7 +264,7 @@ threads were pushed back on and why, and any items still open (only possible if 
 | 2 Challenge | `ai-sdlc:spec-challenger` (Opus subagent) | Spec gate |
 | 3 Plan | `superpowers:writing-plans`, then `ai-sdlc:spec-challenger` on the plan | Plan gate |
 | 4 Implement | `superpowers:subagent-driven-development` (or `:executing-plans`) | - |
-| 5 PR | `gh pr create` | - |
+| 5 PR | `gh pr create --base <integration branch>` | - |
 | 6 Review loop | `ai-sdlc:copilot-loop` | Review-loop gate |
 
 ---
